@@ -1,0 +1,9 @@
+# This a test Pasta file
+define "foo" (bind {
+    args "x";
+    if (> x 42) {
+        * x x
+    }
+})
+
+x 42
