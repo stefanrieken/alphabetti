@@ -22,6 +22,7 @@ bool until_quote(int ch) {
     return ch == '\"';
 }
 
+__attribute__((__weak__)) // dirty hack to allow disabling of escape by changing char
 bool escape_str(int ch) {
     return ch == '\\';
 }
@@ -35,7 +36,8 @@ bool until_newline(int ch) {
 }
 
 bool label_until(int ch) {
-    return is_bracket_open(ch) || is_bracket_close(ch) || is_whitespace_char(ch) || until_quote(ch) || ch == '\'' || ch == ';' || ch == EOF;
+    return is_bracket_open(ch) || is_bracket_close(ch) || is_whitespace_char(ch) || until_quote(ch) ||
+        ch == '\'' || ch == ';' || ch == ':' || ch == EOF;
 }
 
 int next_non_whitespace_char(FILE * infile, int until) {
@@ -65,6 +67,21 @@ int parse_int(FILE * infile, int radix) {
 
 char * escapes = "nrtfe";
 char * ctrlchars = "\n\r\t\f\e";
+int escape_next_char(FILE * infile) {
+   int ch = read_char(infile);
+   if (ch >= '0' && ch <= '8') {
+       unread_char(ch);
+       ch = parse_int(infile, 8); // octal (we follow C here)
+   } else if (ch == 'x') {
+       ch = parse_int(infile, 16);
+   } else {
+       for (int j=0; j<strlen(escapes); j++) {
+           if (escapes[j] == ch) { ch = ctrlchars[j]; break; }
+       }
+       // if not a defined escape value, just use char value
+   }
+   return ch;
+}
 
 #define BUF_SIZE (sizeof(char) * 256)
 char * parse_str(FILE * infile, CharMatcher until, CharMatcher escape) {
@@ -75,16 +92,8 @@ char * parse_str(FILE * infile, CharMatcher until, CharMatcher escape) {
     int ch = read_char(infile);
 
     while(!until(ch)) {
-        if(escape(ch)) {            // for strings: is backslash?
-            ch = read_char(infile); // then interpret next value
-            if (ch == 'x') {
-                ch = parse_int(infile, 16);
-            } else {
-                for (int j=0; j<strlen(escapes); j++) {
-                    if (escapes[j] == ch) { ch = ctrlchars[j]; break; }
-                }
-                // if not a defined escape value, just use char value
-            }
+        if(escape(ch)) {                   // for strings: is backslash?
+            ch = escape_next_char(infile); // then interpret next value
         }
 
         buffer[i++] = ch;
@@ -119,8 +128,9 @@ ParsedType next_token(FILE * infile, int until, ParsedValue * value) {
         return PT_INT;
     } else if (ch == '\'') {
         ch = read_char(infile);
-        if (ch == '\\') ch = read_char(infile); // TODO unify escape parsing
+        if (ch == '\\') ch = escape_next_char(infile);
         value->as_char = ch;
+        read_char(infile); // closing quote
         return PT_CHR;
     } else if (ch == '\"') {
         value->as_str = parse_str(infile, until_quote, escape_str);
@@ -138,6 +148,10 @@ ParsedType next_token(FILE * infile, int until, ParsedValue * value) {
      } else {
         unread_char(ch); // Is first char of label
         value->as_str = parse_str(infile, label_until, escape_none);
-        return PT_LBL;
+        int ch = next_non_whitespace_char(infile, until);
+        if (ch == ':') return PT_LBL;
+        // else
+        unread_char(ch);
+        return PT_REF;
      }
 }

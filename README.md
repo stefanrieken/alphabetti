@@ -1,8 +1,8 @@
 # libalphabetti
 This is a tokenizer library for Pasta language implementations.
 
-While Pasta syntax is easy to parse, the number of different implementation
-experiments warrants a reusable tokenizer.
+While Pasta syntax is easy to parse, the number of different experimental
+implementations justifies a reusable tokenizer.
 
 The tokenizer just flatly parses one token at the time; things like matching
 brackets, counting arguments and tracking semantics requires a secondary parse

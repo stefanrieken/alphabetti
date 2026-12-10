@@ -1,8 +1,8 @@
 # This a test Pasta file
-define "foo" (bind {
-    args "x";
+define "fo\157" (bind {
+    args x:;
     if (> x 42) {
-        * x x
+        * x '\171'
     }
 })
 

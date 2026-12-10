@@ -5,6 +5,7 @@
 typedef enum ParsedType {
     PT_END,
     PT_INT,
+    PT_REF,
     PT_LBL,
     PT_CHR,
     PT_STR,

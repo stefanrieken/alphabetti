@@ -37,7 +37,7 @@ int parse(FILE * file, int depth) {
                 free(pv.as_str);
                 break;
             case PT_CHR:
-                printf("%d:%c ", argn++, pv.as_int);
+                printf("%d:'%c' ", argn++, pv.as_int);
                 break;
             case PT_INT:
                 printf("%d:%d ", argn++, pv.as_int);
@@ -46,12 +46,14 @@ int parse(FILE * file, int depth) {
                 printf("%d:%s ", argn++, pv.as_str);
                 free(pv.as_str);
                 break;
+            case PT_REF:
+                printf("%d:%s: ", argn++, pv.as_str);
+                free(pv.as_str);
+                break;
             case PT_OPN:
-                if (pv.as_char != EOF && pv.as_char != '\n') {
-                    printf("%d:%c ", argn++, pv.as_char);
-            	    if (pv.as_char == '{') {
-                        print_depth(depth+1);
-            	    }
+                printf("%d:%c ", argn++, pv.as_char);
+                if (pv.as_char == '{') {
+                    print_depth(depth+1);
                 }
                 // Recurse to match brackets and start a fresh arg count
                 int close = parse(file, depth+1);
@@ -59,12 +61,10 @@ int parse(FILE * file, int depth) {
                     printf("Bracket count mismatch %c %c\n", pv.as_char, close);
                 break;
             case PT_CLS:
-                if (pv.as_char != EOF && pv.as_char != '\n') {
-            	    if (pv.as_char == '}') {
-    		            print_depth(depth-1);
-            	    }
-                    printf("%d:%c ", argn, pv.as_char);
+                if (pv.as_char == '}') {
+                    print_depth(depth-1);
                 }
+                printf("%d:%c ", argn, pv.as_char);
                 return pv.as_char;
                 break;
             case PT_SEP:
@@ -87,6 +87,7 @@ int parse(FILE * file, int depth) {
 
 int main (int argc, char ** argv) {
     buf=-1;
+    if (argc < 2) { printf("usage: %s file.pasta\n", argv[0]); exit(0); }
     FILE * file = fopen(argv[1], "r");
     parse(file, 0);
     printf("\n");
